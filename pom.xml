@@ -8,7 +8,7 @@
         <version>4.2.0</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
-    <groupId>br.com.zenon</groupId>
+    <groupId>br.com.diotosan</groupId>
     <artifactId>ApplicationsManager</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>ApplicationsManager</name>
