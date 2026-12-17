@@ -42,7 +42,7 @@ target/
 
 # Environment
 .env
-.env.example
+.env.*
 !.env.example
 
 # Database
