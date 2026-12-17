@@ -1,4 +1,4 @@
-package br.com.diotosan.applicationsmanager.user.domain;
+package br.com.diotosan.applicationsmanager.user;
 
 public enum UserStatus {
     ACTIVE,

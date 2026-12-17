@@ -1,4 +1,4 @@
-package br.com.diotosan.applicationsmanager.user.domain;
+package br.com.diotosan.applicationsmanager.user;
 
 import jakarta.persistence.*;
 
@@ -93,7 +93,7 @@ public class User {
 
     private void requireActive(){
         if(status != UserStatus.ACTIVE){
-            throw new IllegalArgumentException("Account is not active");
+            throw new IllegalStateException("Account is not active");
         }
     }
 
