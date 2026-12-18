@@ -1,7 +1,5 @@
 package br.com.diotosan.applicationsmanager.user.domain;
 
-import br.com.diotosan.applicationsmanager.user.User;
-import br.com.diotosan.applicationsmanager.user.UserStatus;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.PersistenceException;

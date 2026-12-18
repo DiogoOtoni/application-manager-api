@@ -1,7 +1,5 @@
 package br.com.diotosan.applicationsmanager.user.domain;
 
-import br.com.diotosan.applicationsmanager.user.User;
-import br.com.diotosan.applicationsmanager.user.UserStatus;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
