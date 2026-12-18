@@ -1,4 +1,4 @@
-package br.com.diotosan.applicationsmanager.user;
+package br.com.diotosan.applicationsmanager.user.domain;
 
 import jakarta.persistence.*;
 
