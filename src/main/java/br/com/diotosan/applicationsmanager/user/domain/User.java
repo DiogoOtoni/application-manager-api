@@ -13,6 +13,8 @@ import java.util.UUID;
 @Table(name = "users")
 public class User {
 
+    public static final int FULL_NAME_MIN_LENGTH = 5;
+    public static final int FULL_NAME_MAX_LENGTH = 50;
     private static final ZoneId ACCOUNT_ZONE = ZoneId.of("America/Sao_Paulo");
     private static final Duration RECOVERY_PERIOD = Duration.ofDays(90);
 
@@ -20,7 +22,7 @@ public class User {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "full_name", nullable = false, length = 50)
+    @Column(name = "full_name", nullable = false, length = FULL_NAME_MAX_LENGTH)
     private String fullName;
 
     @Column(nullable = false, unique = true, length = 128)
@@ -49,7 +51,7 @@ public class User {
     protected User(){}
 
     public User(String fullName, String email, String passwordHash){
-        this.fullName = required(fullName, "fullName").strip();
+        this.fullName = validateFullName(fullName);
         this.email = required(email, "email").strip().toLowerCase(Locale.ROOT);
         this.passwordHash = required(passwordHash, "passwordHash");
         this.status = UserStatus.ACTIVE;
@@ -58,7 +60,7 @@ public class User {
 
     public void changeFullName(String newFullName){
         requireActive();
-        this.fullName = required(newFullName, "fullName").strip();
+        this.fullName = validateFullName(newFullName);
     }
 
     public void changePassword(String newPasswordHash){
@@ -114,6 +116,17 @@ public class User {
     @PreUpdate
     private void onUpdate(){
         this.updatedAt = Instant.now();
+    }
+
+    private static String validateFullName(String fullName){
+        String normalized = required(fullName, "fullName").strip();
+        if(normalized.length() < FULL_NAME_MIN_LENGTH ||
+        normalized.length() > FULL_NAME_MAX_LENGTH){
+            throw new IllegalArgumentException(
+                    "Full name must contain between %d and %d characters".formatted(FULL_NAME_MIN_LENGTH, FULL_NAME_MAX_LENGTH)
+            );
+        }
+        return normalized;
     }
 
     public UUID getId() {
