@@ -64,17 +64,18 @@ public class UserRepositoryTest {
     @Test
     void shouldUpdateUserFullName(){
         User user = new User("Diogo Otoni 1", "didi@example.com", "test-pass1");
-        User saved = repository.save(user);
+        User saved = repository.saveAndFlush(user);
         saved.changeFullName("Diogao");
         repository.flush();
         entityManager.clear();
-        assertEquals("Diogao", saved.getFullName());
+
+        assertEquals("Diogao", repository.findById(saved.getId()).orElseThrow().getFullName());
     }
 
     @Test
     void shouldPersistDeletionRequest(){
         User user = new User("Diogo Otoni 1", "didi@example.com", "test-pass1");
-        User saved = repository.save(user);
+        User saved = repository.saveAndFlush(user);
         saved.requestDeletion();
         entityManager.flush();
         entityManager.clear();
