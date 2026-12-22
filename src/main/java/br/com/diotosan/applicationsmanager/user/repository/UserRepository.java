@@ -2,7 +2,9 @@ package br.com.diotosan.applicationsmanager.user.repository;
 
 import br.com.diotosan.applicationsmanager.user.domain.User;
 import br.com.diotosan.applicationsmanager.user.domain.UserStatus;
+
 import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.Instant;
@@ -13,6 +15,7 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findByEmail(String email);
+
     boolean existsByEmail(String email);
 //    List<User> findByStatus(UserStatus status);
 //    long countByStatus(UserStatus status);
