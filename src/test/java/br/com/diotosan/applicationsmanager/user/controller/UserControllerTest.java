@@ -10,16 +10,27 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import java.time.LocalDate;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+
+import br.com.diotosan.applicationsmanager.user.exception.EmailAlreadyExistsException;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 
 @WebMvcTest(UserController.class)
 public class UserControllerTest {
@@ -84,7 +95,7 @@ public class UserControllerTest {
     }
 
     @Test
-    void shouldRejectBlankFullName() throws Exception{
+    void shouldRejectBlankFullName() throws Exception {
         mockMvc.perform(
                 post("/api/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -100,7 +111,7 @@ public class UserControllerTest {
     }
 
     @Test
-    void shouldRejectShortFullName() throws Exception{
+    void shouldRejectShortFullName() throws Exception {
         mockMvc.perform(
                 post("/api/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -117,23 +128,38 @@ public class UserControllerTest {
 
 
     @Test
-    void shouldRejectShortPassword() throws Exception{
-        mockMvc.perform(
-                post("/api/v1/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                    {
-                                        "fullName": "12345",
-                                        "email": "diogo@example.com",
-                                        "password": "test"
-                                    }
-                                """)
-        ).andExpect(status().isBadRequest());
+    @ExtendWith(OutputCaptureExtension.class)
+    void shouldRejectShortPassword(CapturedOutput output) throws Exception {
+        var result = mockMvc.perform(
+                        post("/api/v1/users")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                            {
+                                                "fullName": "12345",
+                                                "email": "diogo@example.com",
+                                                "password": "test"
+                                            }
+                                        """)
+                ).andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[0].field").value("password"))
+                .andExpect(jsonPath("$.errors[0].code").value("Size"))
+                .andReturn();
+
+        assertFalse(result.getResponse()
+                .getContentAsString()
+                .contains("test"));
+
+        assertFalse(output.getAll().contains("test"));
+
+
         verifyNoInteractions(userService);
     }
 
     @Test
-    void shouldRejectMissingPassword() throws Exception{
+    void shouldRejectMissingPassword() throws Exception {
         mockMvc.perform(
                 post("/api/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -149,18 +175,85 @@ public class UserControllerTest {
     }
 
     @Test
-    void shouldRejectMalformedJson() throws Exception{
+    void shouldRejectMissingFullName() throws Exception {
+        var result = mockMvc.perform(
+                        post("/api/v1/users")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                            {
+                                                "email": "diogo@example.com",
+                                                "password": "test-password"
+                                            }
+                                        """)
+                ).andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_PROBLEM_JSON
+                ))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[0].field").value("fullName"))
+                .andExpect(jsonPath("$.errors[0].code").value("NotBlank"))
+                .andReturn();
+
+        var error = assertInstanceOf(
+                MethodArgumentNotValidException.class, result.getResolvedException()
+        );
+
+        assertTrue(
+                error.getBindingResult().hasFieldErrors("fullName")
+        );
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldRejectMalformedJson() throws Exception {
+        var result = mockMvc.perform(
+                        post("/api/v1/users")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                            {
+                                                "fullName":"Diogo Otoni"
+                                                "email": "diogo@example.com",
+                                                "password": "test-password"
+                                            }
+                                        """)
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST_BODY"))
+                .andExpect(jsonPath("$.errors").doesNotHaveJsonPath())
+                .andReturn();
+        assertInstanceOf(HttpMessageNotReadableException.class, result.getResolvedException());
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldRejectDuplicateEmail() throws Exception {
+        var request = new RegisterUserRequest("Diogo Otoni", "diogo@example.com", "1234567890");
+        when(userService.register(request))
+                .thenThrow(new EmailAlreadyExistsException());
+
         mockMvc.perform(
                 post("/api/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                        .content(
+                                """
                                     {
-                                        
+                                        "fullName":"Diogo Otoni",
                                         "email": "diogo@example.com",
-                                        "password": "test-password"
+                                        "password": "1234567890"
                                     }
-                                """)
-        ).andExpect(status().isBadRequest());
-        verifyNoInteractions(userService);
+                                """
+                        )
+        ).andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_PROBLEM_JSON
+                ))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.code").value("EMAIL_ALREADY_EXISTS"));
+        verify(userService).register(request);
     }
 }
