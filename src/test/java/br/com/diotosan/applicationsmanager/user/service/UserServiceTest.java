@@ -48,7 +48,7 @@ public class UserServiceTest {
 
         assertThrows(EmailAlreadyExistsException.class, () -> userService.register(request));
         verify(userRepository).existsByEmail(request.email());
-        verify(userRepository, never()).save(any(User.class));
+        verify(userRepository, never()).saveAndFlush(any(User.class));
         verify(passwordEncoder, never()).encode(anyString());
     }
 
@@ -58,13 +58,13 @@ public class UserServiceTest {
 
         when(userRepository.existsByEmail(FAKE_EMAIL)).thenReturn(false);
         when(passwordEncoder.encode(FAKE_RAW_PASSWORD)).thenReturn(FAKE_HASH);
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         UserResponse response = userService.register(request);
 
         assertEquals(UserStatus.ACTIVE, response.status());
         assertFalse(response.emailVerified());
-        verify(userRepository).save(any(User.class));
+        verify(userRepository).saveAndFlush(any(User.class));
     }
 
     @Test
@@ -73,7 +73,7 @@ public class UserServiceTest {
 
         when(userRepository.existsByEmail(FAKE_EMAIL)).thenReturn(false);
         when(passwordEncoder.encode(FAKE_RAW_PASSWORD)).thenReturn(FAKE_HASH);
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         userService.register(request);
 
@@ -82,7 +82,7 @@ public class UserServiceTest {
         ArgumentCaptor<User> capturedUser = ArgumentCaptor.forClass(User.class);
 
         order.verify(passwordEncoder).encode(FAKE_RAW_PASSWORD);
-        order.verify(userRepository).save(capturedUser.capture());
+        order.verify(userRepository).saveAndFlush(capturedUser.capture());
 
         assertThat(capturedUser.getValue()).hasFieldOrPropertyWithValue("passwordHash", FAKE_HASH);
     }
@@ -95,7 +95,7 @@ public class UserServiceTest {
 
         when(userRepository.existsByEmail(FAKE_EMAIL)).thenReturn(false);
         when(passwordEncoder.encode(FAKE_RAW_PASSWORD)).thenReturn(FAKE_HASH);
-        when(userRepository.save(any(User.class))).thenReturn(savedUser);
+        when(userRepository.saveAndFlush(any(User.class))).thenReturn(savedUser);
 
         UserResponse response = userService.register(request);
 
@@ -114,7 +114,7 @@ public class UserServiceTest {
         assertThrows(EmailAlreadyExistsException.class, () -> userService.register(request));
 
         verify(userRepository).existsByEmail("diogo@example.com");
-        verify(userRepository, never()).save(any());
+        verify(userRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -128,7 +128,7 @@ public class UserServiceTest {
         IllegalStateException thrown = assertThrows(IllegalStateException.class, () -> userService.register(request));
 
         assertSame(failure, thrown);
-        verify(userRepository, never()).save(any());
+        verify(userRepository, never()).saveAndFlush(any());
     }
 
 
