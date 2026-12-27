@@ -10,7 +10,13 @@ import java.util.Locale;
 import java.util.UUID;
 
 @Entity
-@Table(name = "users")
+@Table(
+        name = "users",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_users_email",
+                columnNames = "email"
+        )
+)
 public class User {
 
     public static final int FULL_NAME_MIN_LENGTH = 5;
@@ -25,7 +31,7 @@ public class User {
     @Column(name = "full_name", nullable = false, length = FULL_NAME_MAX_LENGTH)
     private String fullName;
 
-    @Column(nullable = false, unique = true, length = 128)
+    @Column(nullable = false, length = 128)
     private String email;
 
     @Column(name = "password_hash", nullable = false, length = 255)
