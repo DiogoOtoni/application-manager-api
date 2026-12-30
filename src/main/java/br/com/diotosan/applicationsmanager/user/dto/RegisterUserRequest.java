@@ -35,4 +35,9 @@ public record RegisterUserRequest(
             email = email.strip().toLowerCase(Locale.ROOT);
         }
     }
+
+    @Override
+    public String toString() {
+        return "RegisterUserRequest[redacted]";
+    }
 }

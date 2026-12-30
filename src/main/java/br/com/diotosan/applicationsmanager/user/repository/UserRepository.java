@@ -23,4 +23,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 //    List<User> findByFullNameContainingIgnoreCase(String name);
 //    List<User> findByStatusAndDeletionRequestedAtBefore(UserStatus status, Instant date);
 
+    interface LoginCredentials{
+        UUID getId();
+        String getPasswordHash();
+    }
+    Optional<LoginCredentials> findCredentialsByEmail(String email);
 }
